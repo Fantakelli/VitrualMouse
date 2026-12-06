@@ -1,0 +1,33 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: unzip -q VirtualTouchMouse.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Build APK and run unit tests
+        working-directory: VirtualTouchMouse
+        run: gradle assembleDebug testDebugUnitTest --console=plain 2>&1 | tee ../build.log
+      - name: Show compile errors
+        if: failure()
+        run: |
+          echo "=== COMPILE ERRORS ==="
+          grep -E "^e: |error:|FAILED|What went wrong" build.log | sed 's#file:///home/runner/work/[^/]*/[^/]*/VirtualTouchMouse/##' | head -40
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VirtualTouchMouse-apk
+          path: VirtualTouchMouse/app/build/outputs/apk/debug/app-debug.apk
